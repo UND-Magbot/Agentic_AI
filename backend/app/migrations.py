@@ -1115,6 +1115,35 @@ _SALES_DEALS_STMTS = [
     # 출하한 것은 종료일을 다시 계산(units.warranty_until 과 같게 시작일 + 1년 − 하루)
     text("UPDATE product_units SET warranty_months = 12, warranty_until = CASE WHEN warranty_start IS NULL THEN NULL "
          "ELSE (warranty_start + INTERVAL '1 year' - INTERVAL '1 day')::date END WHERE warranty_months IS DISTINCT FROM 12"),
+    # 입금 알림(사용자 2026-12-04 승인) — 입금 예정일 지남·입금일자 협의 필요. 영업팀 사람마다 건·종류별 하루 한 줄,
+    # [읽음]을 눌러야 사라진다(read_at). 해결되면 저절로 닫힘(resolved). sales_deals/alerts.py
+    text(
+        """
+        CREATE TABLE IF NOT EXISTS sales_alerts (
+            id         BIGSERIAL PRIMARY KEY,
+            user_id    BIGINT      NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            deal_id    BIGINT      NOT NULL REFERENCES sales_deals(id) ON DELETE CASCADE,
+            kind       VARCHAR(20) NOT NULL,
+            day        DATE        NOT NULL,
+            title      TEXT        NOT NULL DEFAULT '',
+            body       TEXT        NOT NULL DEFAULT '',
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+            read_at    TIMESTAMPTZ,
+            resolved   BOOLEAN     NOT NULL DEFAULT FALSE,
+            UNIQUE (user_id, deal_id, kind, day)
+        );
+        """
+    ),
+    text("CREATE INDEX IF NOT EXISTS ix_sales_alerts_user ON sales_alerts(user_id, read_at)"),
+    # 입금 알림 팝업을 [×]로 닫은 시각(사용자 2026-12-04 승인) — 사람마다, 어느 PC 에서든 그때부터 하루 동안 팝업 안 띄움
+    text(
+        """
+        CREATE TABLE IF NOT EXISTS sales_alert_snooze (
+            user_id BIGINT      PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+            until   TIMESTAMPTZ NOT NULL
+        );
+        """
+    ),
 ]
 
 # 제품 구매 관리(purchases/, 사용자 2026-11-02 승인) — 견적 → 재가 → 발주 → (입금·입고·거래명세서·세금계산서, 순서 자유).

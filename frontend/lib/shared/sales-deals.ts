@@ -136,6 +136,9 @@ export interface DealFlow {
   terms: PayTerm[];
   /** 예정 입금일이 지났는데 확인 안 된 회차 — 팝업·리스트 강조 */
   overdue: PayTerm[];
+  /** 다음 입금 회차 예정일(사용자 2026-12-04) — 단계 칸 아랫줄. due 예정 · overdue 지남(빨강) · undecided '입금일자 협의 필요!!'.
+   *  수주했고 완납 전인 건만(그 밖 null) */
+  pay_watch?: { state: "due" | "overdue" | "undecided"; label: string | null; date: string | null; days: number | null } | null;
   /** 공급가액(부가세는 거래명세서에서만) */
   total: number | null;
   paid: number;

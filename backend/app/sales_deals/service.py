@@ -16,7 +16,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..company_knowledge.product_prices import clean_quote_file_name
-from . import flow
+from . import alerts, flow
 from . import doc_numbers as dn
 from . import statement_xlsx as sx
 from .legacy_import import PARTIAL_RATIO, VAT_RATE, parse_pay_terms
@@ -67,6 +67,8 @@ def view(d: dict, today: dt.date) -> dict:
           "pay_case_label": " · ".join(f"{t['label']} {t['pct']:g}%" + (f"({t['when']})" if t.get("when") else "") for t in ts) or None,
           "total": flow.expected_total(d), "paid": flow.paid(d), "due": flow.next_due(d),
           "overdue": flow.overdue(d, today),
+          # 다음 입금 회차 예정일(사용자 2026-12-04) — 단계 칸 아랫줄, 지나면 빨강·비면 '입금일자 협의 필요!!' + 알림
+          "pay_watch": alerts.pay_watch(d, today),
           # 세금계산서 회차(사용자 2026-11-20) — 회차·공급가액·발행일·확인, 매출일
           "tax": flow.tax_invoices(d),
           # 무상 대여(합계 0원, 사용자 2026-10-30) — 목록 금액 '무상', 수주 진행은 거래명세서·입금 없이 출하로

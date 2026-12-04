@@ -64,15 +64,6 @@ function HeaderAccessories() {
       <ThemeToggle />
       <button
         type="button"
-        onClick={() => notImplemented("notifications")}
-        aria-label="알림"
-        title="알림 (곧 지원 예정)"
-        className="grid h-8 w-8 place-items-center rounded-md text-foreground-subtle hover:bg-foreground/5 hover:text-foreground"
-      >
-        <Icon name="bell" className="h-4 w-4" />
-      </button>
-      <button
-        type="button"
         onClick={() => notImplemented("help")}
         aria-label="도움말"
         title="도움말 / 단축키 (곧 지원 예정)"

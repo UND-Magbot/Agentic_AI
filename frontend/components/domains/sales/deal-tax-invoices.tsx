@@ -28,21 +28,26 @@ function TaxEditor({ rows, busy, onSave, onCancel }: {
 }) {
   const start: EditRow[] = rows.length
     ? rows.map((r) => ({ key: ++seq, label: r.label, pct: String(r.pct ?? "") }))
-    : [{ key: ++seq, label: "선금", pct: "" }, { key: ++seq, label: "중도금", pct: "" }, { key: ++seq, label: "잔금", pct: "" }];
+    // 결제 조건이 없으면 선금·잔금 두 줄로 시작 — 중도금은 [+ 중도금 추가]로(사용자 2026-12-04)
+    : [{ key: ++seq, label: "선금", pct: "" }, { key: ++seq, label: "잔금", pct: "" }];
   const [list, setList] = useState<EditRow[]>(start);
-  const sum = list.reduce((s, r) => s + (Number(r.pct) || 0), 0);
-  const bad = list.some((r) => !r.label.trim() || !(Number(r.pct) > 0)) || Math.abs(sum - 100) > 1e-6;
+  // % 를 비우거나 0 으로 둔 줄은 저장할 때 뺀다(사용자 2026-12-04 — 빈 중도금 줄 때문에 [저장]이 꺼지던 문제)
+  const blank = (r: EditRow) => !r.pct.trim() || Number(r.pct) === 0;
+  const used = list.filter((r) => !blank(r));
+  const wrong = (r: EditRow) => !blank(r) && !(Number(r.pct) > 0);           // 글자·음수
+  const sum = used.reduce((s, r) => s + (Number(r.pct) || 0), 0);
+  const bad = !used.length || used.some((r) => !r.label.trim() || wrong(r)) || Math.abs(sum - 100) > 1e-6;
   const set = (key: number, patch: Partial<EditRow>) => setList((xs) => xs.map((x) => (x.key === key ? { ...x, ...patch } : x)));
   // [+ 중도금 추가] — 잔금(마지막 줄) 바로 앞에
   const addMid = () => setList((xs) => renumber([...xs.slice(0, Math.max(xs.length - 1, 0)), { key: ++seq, label: "중도금", pct: "" }, ...xs.slice(-1)]));
   return (
     <div className="mb-3 space-y-2 rounded-xl border border-accent/40 bg-accent/[0.03] p-3 text-[12.5px]" data-editing="true">
-      <p className="text-[12px] font-semibold text-foreground-muted">세금계산서 회차 — 구분과 %(합 100). 중도금을 나눠 끊으면 [+ 중도금 추가]</p>
+      <p className="text-[12px] font-semibold text-foreground-muted">세금계산서 회차 — 구분과 %(합 100). 중도금을 나눠 끊으면 [+ 중도금 추가] · % 를 비우거나 0 인 줄은 빼고 저장</p>
       {list.map((r) => (
         <div key={r.key} className="flex items-center gap-2">
           <input className={cn(INPUT, "h-8 w-32")} value={r.label} maxLength={20} aria-label="회차 구분"
                  onChange={(e) => set(r.key, { label: e.target.value })} />
-          <input className={cn(INPUT, "h-8 w-20 text-right tabular-nums", !(Number(r.pct) > 0) && "border-red-400")} value={r.pct}
+          <input className={cn(INPUT, "h-8 w-20 text-right tabular-nums", wrong(r) && "border-red-400", blank(r) && "opacity-60")} value={r.pct}
                  inputMode="decimal" aria-label={`${r.label} 비율`} placeholder="%" onChange={(e) => set(r.key, { pct: e.target.value })} />
           <span className="text-foreground-muted">%</span>
           <button type="button" aria-label={`${r.label} 회차 지우기`} disabled={list.length <= 1}
@@ -56,7 +61,7 @@ function TaxEditor({ rows, busy, onSave, onCancel }: {
         <span className={cn("ml-auto tabular-nums", Math.abs(sum - 100) > 1e-6 ? "font-semibold text-red-600" : "text-foreground-muted")}>합 {sum}% / 100%</span>
         <button type="button" className="h-8 rounded-lg px-3 text-[12.5px] text-foreground-muted hover:bg-foreground/[0.06]" disabled={busy} onClick={onCancel}>취소</button>
         <button type="button" className="h-8 rounded-lg bg-accent px-3.5 text-[12.5px] font-semibold text-white disabled:opacity-40" disabled={busy || bad}
-                onClick={() => void onSave(list.map((r) => ({ label: r.label.trim(), pct: Number(r.pct) })))}>저장</button>
+                onClick={() => void onSave(used.map((r) => ({ label: r.label.trim(), pct: Number(r.pct) })))}>저장</button>
       </div>
     </div>
   );

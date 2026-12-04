@@ -14,6 +14,7 @@ import { MyProfileModal } from "@/components/shared/layout/my-profile-modal";
 import { RecentItemMenu } from "@/components/shared/layout/recent-item-menu";
 import { RenameConversationModal } from "@/components/shared/layout/rename-conversation-modal";
 import { AddToProjectModal } from "@/components/shared/layout/add-to-project-modal";
+import { SalesAlertBell } from "@/components/domains/sales/sales-alert-bell";
 import { getUserName } from "@/lib/shared/user";
 
 type SidebarUser = {
@@ -58,6 +59,8 @@ export function Sidebar({ domains, recentByDomain, allowedDomains, user }: Props
     allowedDomains ?? (["finance", "sales", "dev", "design", "normal"] as const),
   );
   const userName = user?.displayName ?? getUserName();
+  // 입금 알림 종을 받는 영업팀(영업·전체 권한·최고 관리자, 사용자 2026-12-04)
+  const salesTeam = !!user && (user.role === "superadmin" || user.domain === "sales" || user.domain === "all");
   const userMeta = user ? `${ROLE_LABEL[user.role]} · ${DOMAIN_LABEL[user.domain]}` : null;
 
   // 정렬: 즐겨찾기 먼저, 그 안에서 최근 활동 순. 다른 그룹(시간대) 들은 별도로 처리한다.
@@ -225,11 +228,11 @@ export function Sidebar({ domains, recentByDomain, allowedDomains, user }: Props
       <div
         className={cn(
           "flex h-14 items-center border-b border-foreground/10",
-          collapsed ? "justify-center px-2" : "justify-between gap-2 px-4",
+          collapsed ? "justify-center px-2" : "gap-1 px-4",
         )}
       >
         {!collapsed && (
-          <div className="flex min-w-0 items-center gap-2.5">
+          <div className="mr-auto flex min-w-0 items-center gap-2.5">
             <span className="grid h-8 w-8 shrink-0 place-items-center overflow-hidden rounded-md bg-surface-raised ring-1 ring-foreground/10">
               <Image
                 src="/und-logo.jpg"
@@ -259,7 +262,16 @@ export function Sidebar({ domains, recentByDomain, allowedDomains, user }: Props
         >
           <Icon name="sidebar-toggle" className="h-4 w-4" />
         </button>
+        {/* 입금 알림 종(사용자 2026-12-04) — 펼쳤을 땐 접기 버튼 오른쪽 */}
+        {salesTeam && !collapsed && <SalesAlertBell collapsed={false} />}
       </div>
+
+      {/* 접었을 땐 펴기 버튼 바로 아래 */}
+      {salesTeam && collapsed && (
+        <div className="flex justify-center px-2 pt-2">
+          <SalesAlertBell collapsed />
+        </div>
+      )}
 
       {/* 새 채팅 */}
       <div className={cn("pb-2 pt-3", collapsed ? "px-2" : "px-3")}>

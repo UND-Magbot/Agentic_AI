@@ -13,7 +13,7 @@ import { DealMeetingDialog, hasMeeting } from "@/components/domains/sales/deal-m
 import { Muted, RegionBadge, StageChip, eventDetail, eventLabel, quoteVer, shortDate, stamp, won } from "@/components/domains/sales/deal-format";
 import { DealNewForm } from "@/components/domains/sales/deal-new-form";
 import { Icon } from "@/components/shared/ui/icon";
-import type { DealBiz, DealKpi, DealListData, DealRental, DealRow, DealStage } from "@/lib/shared/sales-deals";
+import type { DealBiz, DealFlow, DealKpi, DealListData, DealRental, DealRow, DealStage } from "@/lib/shared/sales-deals";
 import { supplyOf as vatlessOf } from "@/lib/shared/money";
 import { RevenueExportButton } from "@/components/domains/sales/revenue-export";
 import { useSalesReadOnly } from "@/components/domains/sales/sales-readonly";
@@ -76,15 +76,7 @@ export function DealList({ data, biz, initialOpenId = null, initialFocus, onRefr
   const stages = STAGES;
   const admin = !!data.me?.admin;
   const overdueRows = useMemo(() => data.rows.filter(isOverdue), [data.rows]);
-  // 예정 입금일 지난 건 팝업 — 하루 한 번(닫으면 그날은 다시 안 뜸, 리스트 강조는 그대로).
-  // 리스트는 데이터를 받은 뒤 브라우저에서만 그려지므로(deals-tab) 처음 값을 바로 저장소에서 읽는다.
-  const [lateOpen, setLateOpen] = useState(() => {
-    try { return localStorage.getItem("deals-overdue-seen") !== data.today; } catch { return true; }
-  });
-  const closeLate = () => {
-    setLateOpen(false);
-    try { localStorage.setItem("deals-overdue-seen", data.today); } catch { /* 무시 */ }
-  };
+  // 예정 입금일 지난 건 팝업은 사이드바 종의 입금 알림으로 옮겼다(사용자 2026-12-04 — 읽음을 눌러야 사라짐, DB 기록)
   const [openId, setOpenId] = useState<number | null>(initialOpenId);
   // 히스토리를 펼친 건 — 건번호 아래 [히스토리 N]으로 열고 닫는다
   const [shown, setShown] = useState<Set<number>>(new Set());
@@ -389,6 +381,7 @@ export function DealList({ data, biz, initialOpenId = null, initialFocus, onRefr
                     <span className="ml-1.5 rounded border border-amber-500/40 px-1.5 py-0.5 text-[11.5px] font-semibold text-amber-700 dark:text-amber-300"
                           title="A/S 접수만 하고 아직 A/S 에 들어가지 않은 건">A/S 접수 {r.as_open - (r.as_active ?? 0)}</span>
                   )}
+                  <PayWatchLine w={r.flow?.pay_watch} />
                 </td>
                 <td className="whitespace-nowrap px-3 py-2">{paymentCell(r)}</td>
                 <td className="whitespace-nowrap px-3 py-2">
@@ -436,40 +429,6 @@ export function DealList({ data, biz, initialOpenId = null, initialFocus, onRefr
                       className="h-9 rounded-lg bg-red-600 px-4 text-[13px] font-semibold text-white hover:bg-red-700 disabled:opacity-40">
                 {deleting ? "삭제 중…" : `${picked.length}건 삭제`}
               </button>
-            </div>
-          </div>
-        </div>
-      )}
-      {/* 하루 한 번 팝업 — 입금 예정일 지난 건(반납일 지난 대여 건은 [대여 제품 목록]에서, 사용자 2026-11-10) */}
-      {lateOpen && overdueRows.length > 0 && (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-black/30 p-4" onClick={closeLate}>
-          <div role="alertdialog" aria-label="기한 지난 건" onClick={(e) => e.stopPropagation()}
-               className="w-full max-w-[560px] rounded-2xl bg-background p-5 shadow-2xl">
-            {overdueRows.length > 0 && (
-              <section>
-                <div className="flex items-center gap-2">
-                  <h2 className="text-[16px] font-bold text-red-700 dark:text-red-300">⏰ 입금 예정일이 지난 건 {overdueRows.length}건</h2>
-                  <button type="button" onClick={() => { closeLate(); chip({ overdue: true }); }}
-                          className="ml-auto text-[12px] font-semibold text-accent hover:underline">리스트에서 보기</button>
-                </div>
-                <p className="mt-1 text-[12.5px] text-foreground-muted">입금되었으면 건을 열어 회차의 [입금 확인]을 눌러 주세요. 금액은 공급가액입니다.</p>
-                <ul className="scroll-thin mt-2 max-h-56 overflow-y-auto rounded-lg border border-border text-[12.5px]">
-                  {overdueRows.flatMap((r) => (r.flow?.overdue ?? []).map((t) => (
-                    <li key={`${r.id}-${t.index}`}>
-                      <button type="button" onClick={() => { closeLate(); setOpenId(r.id); }}
-                              className="flex w-full items-center gap-2 border-b border-border/70 px-3 py-2 text-left last:border-0 hover:bg-red-500/5">
-                        <span className="font-mono text-foreground-muted">{r.display_no ?? r.deal_no ?? "번호 미부여"}</span>
-                        <span className="min-w-0 flex-1 truncate font-medium">{r.customer ?? "고객사 미기재"}</span>
-                        <span className="whitespace-nowrap">{t.label} {t.pct}% · {won(t.amount)}원</span>
-                        <span className="whitespace-nowrap font-semibold text-red-600 dark:text-red-400">{shortDate(t.expected_date)} ({t.days}일 지남)</span>
-                      </button>
-                    </li>
-                  )))}
-                </ul>
-              </section>
-            )}
-            <div className="mt-4 flex justify-end">
-              <button type="button" onClick={closeLate} className="h-9 rounded-lg bg-accent px-4 text-[13px] font-semibold text-white">확인</button>
             </div>
           </div>
         </div>
@@ -657,5 +616,20 @@ export function RentalLine({ rental }: { rental: DealRental }) {
       {rental.start ? ` · ${rental.start} ~ ${rental.end}` : " · 시작일 미정"}
       {rental.monthly ? ` · 월 ${rental.monthly.toLocaleString("ko-KR")}원` : ""}
     </div>
+  );
+}
+
+
+/** 단계 칸 아랫줄 — 다음 입금 회차 예정일(사용자 2026-12-04). 지나면 빨강, 비어 있으면 '입금일자 협의 필요!!' */
+function PayWatchLine({ w }: { w?: DealFlow["pay_watch"] }) {
+  if (!w) return null;
+  if (w.state === "undecided") {
+    return <p className="mt-1 text-[11.5px] font-bold text-red-600 dark:text-red-400">입금일자 협의 필요!!</p>;
+  }
+  const late = w.state === "overdue";
+  return (
+    <p className={cn("mt-1 text-[11.5px] tabular-nums", late ? "font-bold text-red-600 dark:text-red-400" : "text-foreground-muted")}>
+      {w.label ? `${w.label} ` : ""}입금 예정 {shortDate(w.date)}{late ? ` (${w.days}일 지남)` : ""}
+    </p>
   );
 }

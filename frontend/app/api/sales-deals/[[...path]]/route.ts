@@ -21,6 +21,7 @@
  * POST /api/sales-deals/as-cases · /as-cases/batch(여러 시리얼) · /as-cases/{caseId} · /warranty-policies (관리자)
  * A/S 접수서 사진: POST /api/sales-deals/as-photos (multipart) · GET /as-photos/{pid}
  * 대여 제품 목록(사용자 2026-11-10): GET /rental-deals · /{id}/rental · POST /{id}/rental/serials(S/N 불러오기)
+ * 입금 알림(사용자 2026-12-04): GET /alerts · POST /alerts/read({ids} 또는 모두) · /alerts/snooze(팝업 하루 안 띄움)
  */
 import { cookies } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
@@ -77,7 +78,7 @@ export async function GET(req: NextRequest, { params }: Params) {
     return passFile(`${BACKEND_URL}${BASE}/revenue-export?year=${year}&unit=${unit}${value}`, tok);
   }
   // 관리자 승인 요청(사용자 2026-10-13) — 목록 · 받을 관리자 · 나에게 온 대기 수
-  if ((path.length === 1 && path[0] === "approvals") || (path.length === 2 && path[0] === "approvals" && ["admins", "count"].includes(path[1]))) {
+  if ((path.length === 1 && (path[0] === "approvals" || path[0] === "alerts")) || (path.length === 2 && path[0] === "approvals" && ["admins", "count"].includes(path[1]))) {
     const r = await fetch(`${BACKEND_URL}${BASE}/${path.join("/")}`, { headers: { Authorization: `Bearer ${tok}` }, cache: "no-store" });
     return NextResponse.json(await r.json().catch(() => ({})), { status: r.status });
   }
@@ -161,7 +162,8 @@ export async function POST(req: NextRequest, { params }: Params) {
   const isQuoteConfirm = path.length === 3 && /^\d+$/.test(path[0]) && path[1] === "quote-upload" && path[2] === "confirm";
   // 승인 요청 처리 — approvals/{id}/decide (관리자)
   const isDecide = (path.length === 3 && path[0] === "approvals" && /^\d+$/.test(path[1]) && path[2] === "decide")
-    || (path.length === 2 && path[0] === "approvals" && path[1] === "seen");     // 팝업을 봤음(DB 기록)
+    || (path.length === 2 && path[0] === "approvals" && path[1] === "seen")      // 팝업을 봤음(DB 기록)
+    || (path.length === 2 && path[0] === "alerts" && (path[1] === "read" || path[1] === "snooze"));   // 입금 알림 [읽음]·[모두 읽음]·[×](사용자 2026-12-04)
   // 제품 시리얼 저장 · A/S 접수·고치기 · 무상 기간 기본값(사용자 2026-10-19)
   const isUnits = (path.length === 2 && /^\d+$/.test(path[0]) && path[1] === "units")
     // 대여 건 [S/N 불러오기](사용자 2026-11-10)

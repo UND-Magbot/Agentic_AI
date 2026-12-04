@@ -301,6 +301,42 @@ class DecideIn(BaseModel):
     note: str = Field(default="", max_length=500)
 
 
+class AlertReadIn(BaseModel):
+    ids: list[int] | None = Field(default=None, max_length=500)   # 비우면(None) 모두 읽음
+
+
+@router.get("/alerts")
+async def alert_list(user: User = Depends(require_sales), db: AsyncSession = Depends(get_db)) -> dict:
+    """입금 알림(사용자 2026-12-04) — 영업팀 전원, 사람마다. 부를 때 오늘 몫을 만들고(해결된 건은 닫고) 목록을 준다."""
+    from .sales_deals import alerts as al
+
+    today = svc.kst_today()
+    data = await svc.list_deals(db, today)
+    await al.refresh(db, user.id, data["rows"], today)
+    await db.commit()
+    return await al.listing(db, user.id)
+
+
+@router.post("/alerts/read")
+async def alert_read(body: AlertReadIn, user: User = Depends(require_sales), db: AsyncSession = Depends(get_db)) -> dict:
+    """[읽음](ids) · [모두 읽음](ids 없음)."""
+    from .sales_deals import alerts as al
+
+    n = await al.mark_read(db, user.id, body.ids)
+    await db.commit()
+    return {"read": n, **await al.listing(db, user.id)}
+
+
+@router.post("/alerts/snooze")
+async def alert_snooze(user: User = Depends(require_sales), db: AsyncSession = Depends(get_db)) -> dict:
+    """팝업 [×] — 하루 동안 팝업 안 띄움(읽음은 그대로)."""
+    from .sales_deals import alerts as al
+
+    await al.snooze(db, user.id)
+    await db.commit()
+    return await al.listing(db, user.id)
+
+
 @router.get("/approvals/admins")
 async def approval_admins(_: User = Depends(require_sales_read), db: AsyncSession = Depends(get_db)) -> dict:
     """연장 요청을 받을 수 있는 관리자 목록(요청 창의 체크 목록)."""
