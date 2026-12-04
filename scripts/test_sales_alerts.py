@@ -108,6 +108,40 @@ async def main() -> None:
             await al.mark_read(db, uid, None)
             await db.commit()
             check((await al.listing(db, uid))["unread"] == 0, "[모두 읽음]")
+
+            # 대여 반납일 지남(사용자 2026-12-04 — 대여 제품 목록 팝업을 옮김)
+            rent = {"id": ids[0], "customer": "[테스트] 대여 반납", "display_no": "T-R", "biz": "rental", "won": True,
+                    "quote": {"biz": "rental", "amount": 1000, "rental": {"start": "2026-06-01", "end": "2026-11-30"}}, "flow": {}}
+            day3 = TODAY + dt.timedelta(days=3)
+            await al.refresh(db, uid, [rent], day3)
+            await db.commit()
+            L = await al.listing(db, uid)
+            ret = [x for x in L["items"] if x["kind"] == "return_late" and not x["read_at"]]
+            check(len(ret) == 1 and "반납일 지남" in ret[0]["title"] and "7일 지났습니다" in ret[0]["body"], "반납일 지남 알림", str(ret[:1]))
+            rent["quote"]["rental"]["return"] = {"done": True}
+            await al.refresh(db, uid, [rent], day3)
+            await db.commit()
+            check(not [x for x in (await al.listing(db, uid))["items"] if x["kind"] == "return_late" and not x["read_at"]],
+                  "회수 완료하면 반납 알림 저절로 닫힘")
+
+            # 승인 요청(받는 관리자로 고른 사람만, 한 번)
+            req = (await db.execute(text(
+                "INSERT INTO approval_requests (kind, deal_id, term_index, requested_due, reason, recipients, requested_by) "
+                "VALUES ('pay_due_extend', :d, 0, '2026-12-31', '[테스트] 알림 확인', ARRAY[:u]::bigint[], :u) RETURNING id"),
+                {"d": ids[1], "u": uid})).scalar()
+            await db.commit()
+            await al.refresh(db, uid, [], day3)
+            await db.commit()
+            ap = [x for x in (await al.listing(db, uid))["items"] if x["kind"] == "approval" and not x["read_at"]]
+            check(len(ap) == 1 and "승인 요청" in ap[0]["title"], "승인 요청 알림(받는 사람)", str(ap[:1]))
+            await al.mark_read(db, uid, [ap[0]["id"]])
+            await db.commit()
+            await al.refresh(db, uid, [], day3 + dt.timedelta(days=1))
+            await db.commit()
+            check(not [x for x in (await al.listing(db, uid))["items"] if x["kind"] == "approval" and not x["read_at"]],
+                  "승인 요청은 읽으면 다음 날 다시 안 뜸")
+            await db.execute(text("DELETE FROM approval_requests WHERE id = :i"), {"i": req})
+            await db.commit()
     finally:
         async with SessionLocal() as db:
             await db.execute(text("DELETE FROM sales_alerts WHERE user_id = :u"), {"u": uid})

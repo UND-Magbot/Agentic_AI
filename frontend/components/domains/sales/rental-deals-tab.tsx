@@ -66,7 +66,6 @@ export function RentalDealsTab({ openDealId = null, onOpenDeal, onQuote, onNewFr
   const [q, setQ] = useState("");
   const [opened, setOpened] = useState<Opened | null>(openDealId != null ? { deal: openDealId, line: null } : null);
   const [creating, setCreating] = useState(false);
-  const [lateOpen, setLateOpen] = useState(true);
 
   const reload = useCallback(() => {
     call<RentalProductList>("/rental-products").then(setData).catch((e: Error) => setError(e.message));
@@ -99,20 +98,7 @@ export function RentalDealsTab({ openDealId = null, onOpenDeal, onQuote, onNewFr
     return () => window.removeEventListener("keydown", onKey);
   }, [opened]);
 
-  // 반납일 지난 건(건마다 한 줄) — 하루 한 번 팝업
-  const late = useMemo(() => {
-    const seen = new Set<number>();
-    return (data?.rows ?? []).filter((r) => {
-      if (!isLate(r) || seen.has(r.deal_id)) return false;
-      seen.add(r.deal_id);
-      return true;
-    });
-  }, [data]);
-  const seenToday = () => { try { return localStorage.getItem("rental-return-late-seen") === data?.today; } catch { return false; } };
-  const closeLate = () => {
-    setLateOpen(false);
-    try { localStorage.setItem("rental-return-late-seen", data?.today ?? ""); } catch { /* 무시 */ }
-  };
+  // 반납일 지난 건 팝업은 사이드바 종의 알림으로 옮겼다(사용자 2026-12-04 — 읽음을 눌러야 사라짐, DB 기록)
 
   const newFree = async () => {
     setCreating(true);
@@ -249,32 +235,6 @@ export function RentalDealsTab({ openDealId = null, onOpenDeal, onQuote, onNewFr
                            onChanged={reload} onOpenDeal={onOpenDeal} onQuote={onQuote} />
             </div>
           </aside>
-        </div>
-      )}
-      {lateOpen && late.length > 0 && !seenToday() && (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-black/30 p-4" onClick={closeLate}>
-          <div role="alertdialog" aria-label="반납일 지난 대여 건" onClick={(e) => e.stopPropagation()}
-               className="w-full max-w-[600px] rounded-2xl bg-background p-5 shadow-2xl">
-            <h2 className="text-[16px] font-bold text-red-700 dark:text-red-300">📦 반납일이 지났는데 회수 완료가 안 된 대여 건 {late.length}건</h2>
-            <p className="mt-1 text-[12.5px] text-foreground-muted">
-              돌려받았으면 건을 열어 [회수 완료]를 눌러 주세요. 아직이면 고객사에 반납 일정을 확인해 주세요.
-            </p>
-            <ul className="scroll-thin mt-3 max-h-72 overflow-y-auto rounded-lg border border-border text-[12.5px]">
-              {late.map((r) => (
-                <li key={r.deal_id}>
-                  <button type="button" onClick={() => { closeLate(); setView(""); setOpened({ deal: r.deal_id, line: null }); }}
-                          className="flex w-full items-center gap-2 border-b border-border/70 px-3 py-2 text-left last:border-0 hover:bg-red-500/5">
-                    <span className="min-w-0 flex-1 truncate font-medium">{r.customer} · {r.no}</span>
-                    <span className="whitespace-nowrap font-semibold text-red-600 dark:text-red-400">{r.end} ({-(r.days_left ?? 0)}일 지남)</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-            <div className="mt-4 flex justify-end gap-2">
-              <button type="button" onClick={() => { closeLate(); setView("반납일 지남"); }} className="h-9 rounded-lg border border-border px-4 text-[13px]">목록에서 보기</button>
-              <button type="button" onClick={closeLate} className="h-9 rounded-lg bg-accent px-4 text-[13px] font-semibold text-white">확인</button>
-            </div>
-          </div>
         </div>
       )}
     </div>

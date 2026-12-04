@@ -307,11 +307,12 @@ class AlertReadIn(BaseModel):
 
 @router.get("/alerts")
 async def alert_list(user: User = Depends(require_sales), db: AsyncSession = Depends(get_db)) -> dict:
-    """입금 알림(사용자 2026-12-04) — 영업팀 전원, 사람마다. 부를 때 오늘 몫을 만들고(해결된 건은 닫고) 목록을 준다."""
+    """알림(사용자 2026-12-04) — 입금 예정일 지남·입금일자 협의 필요·대여 반납일 지남(영업팀 전원)·승인 요청(받는 관리자).
+    부를 때 오늘 몫을 만들고(해결된 건은 닫고) 목록을 준다."""
     from .sales_deals import alerts as al
 
     today = svc.kst_today()
-    data = await svc.list_deals(db, today)
+    data = await svc.list_deals(db, today, include_free=True)      # 무상 대여도 반납일 알림
     await al.refresh(db, user.id, data["rows"], today)
     await db.commit()
     return await al.listing(db, user.id)

@@ -1,4 +1,3 @@
-import { ApprovalAlert } from "@/components/domains/sales/approval-alert";
 import { Sidebar } from "@/components/shared/layout/sidebar";
 import { ConfirmHost } from "@/components/shared/ui/confirm-host";
 import { listDomainMetas } from "@/lib/agents/registry";
@@ -42,7 +41,7 @@ export default async function ChatLayout({ children }: { children: React.ReactNo
       {/* 확인 팝업(window.confirm 대신, 사용자 2026-11-17) — askConfirm(...) 으로 연다 */}
       <ConfirmHost />
       {/* 승인 요청 알림(사용자 2026-10-13) — 최고 관리자·영업(전체) 관리자 */}
-      {user && (user.role === "superadmin" || (user.role === "domain_admin" && (user.domain === "sales" || user.domain === "all"))) && <ApprovalAlert />}
+      {/* 승인 요청 팝업은 사이드바 종의 알림으로 옮겼다(사용자 2026-12-04) */}
     </div>
   );
 }
