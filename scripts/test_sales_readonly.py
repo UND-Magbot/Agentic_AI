@@ -64,7 +64,8 @@ for mod in (sd, api_purchases, api_stock, api_product_recommend):
     for r in mod.router.routes:
         if "GET" in getattr(r, "methods", set()):
             calls = {d.call for d in r.dependant.dependencies}
-            if sd.require_sales in calls:
+            # /alerts 는 GET 이지만 부를 때 그날 알림을 만든다(쓰기) — 영업팀 전용, 재무팀엔 종이 안 보임(사용자 2026-12-04)
+            if sd.require_sales in calls and not (mod is sd and r.path.endswith("/alerts")):
                 gets_with_write_only.append(r.path)
     check(not gets_with_write_only, f"{mod.__name__} — GET 라우트는 조회 권한(영업부 전용 검사 없음)", gets_with_write_only[:5])
 
