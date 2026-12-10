@@ -10,6 +10,7 @@
 //    품목이 덜 채워져도 이 파일 그대로 발행(빈 품명은 '품목 미확인', 수량 1, 단가 0) — 금액은 나중에 [견적서 고치기]·다시 올려 맞춘다.
 import { useEffect, useState } from "react";
 
+import { NumInput } from "@/components/domains/sales/num-input";
 import { Icon } from "@/components/shared/ui/icon";
 import { fileBugReport, readFailureContent } from "@/lib/shared/bug-report";
 import { cn } from "@/lib/shared/utils";
@@ -254,9 +255,9 @@ export function QuoteUploadDialog({ title, uploadUrl, confirmUrl, onDone, onClos
                                                        onChange={(e) => setItem(i, { spec: e.target.value })} /></td>
                       <td className="px-1 py-1"><input className={inputCls} {...REQ} inputMode="decimal" value={x.qty ?? ""}
                                                        aria-label={`${i + 1}번 수량`} onChange={(e) => setItem(i, { qty: num(e.target.value) })} /></td>
-                      <td className="px-1 py-1"><input className={inputCls} {...req(!free)} inputMode="numeric" value={x.unit_price ?? ""}
-                                                       placeholder={free ? "무상" : undefined}
-                                                       aria-label={`${i + 1}번 단가`} onChange={(e) => setItem(i, { unit_price: num(e.target.value) })} /></td>
+                      <td className="px-1 py-1"><NumInput decimals={0} className={inputCls} {...req(!free)} value={x.unit_price ?? null}
+                                                          placeholder={free ? "무상" : undefined}
+                                                          aria-label={`${i + 1}번 단가`} onValue={(v) => setItem(i, { unit_price: v })} /></td>
                       <td className="whitespace-nowrap px-1 py-1 text-right tabular-nums">{won((x.qty ?? 0) * (x.unit_price ?? 0))}</td>
                       <td className="px-1 py-1">
                         <button type="button" aria-label={`${i + 1}번 품목 빼기`} className="text-foreground-subtle hover:text-red-600"

@@ -38,7 +38,9 @@ export const STAGE_TONE: Record<DealStage, string> = {
 
 export function won(n: number | null | undefined, currency: "KRW" | "USD" = "KRW"): string {
   if (n == null) return "-";
-  return currency === "USD" ? `$${n.toLocaleString("en-US")}` : n.toLocaleString("ko-KR");
+  // 달러는 센트가 있으면 둘째 자리까지 맞춰 보인다($4,600.5 → $4,600.50, 사용자 2026-12-10)
+  return currency === "USD" ? `$${n.toLocaleString("en-US", { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 })}`
+    : n.toLocaleString("ko-KR");
 }
 
 export function shortDate(iso: string | null | undefined): string {

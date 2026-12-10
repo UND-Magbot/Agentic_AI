@@ -501,11 +501,12 @@ def clean_po(p: dict, lang: str = "ko") -> tuple[dict, list[dict]]:
               "comments": str(h.get("comments") or "").strip()[:600],
               # 국내 발주서 금액 VAT 포함/별도(사용자 2026-11-20) — 해외는 늘 별도(표기 없음)
               "vat_included": bool(h.get("vat_included")) and lang == "ko"}
-    return header, clean_items(p.get("items"))
+    return header, clean_items(p.get("items"), cents=lang == "en")
 
 
-def clean_items(raw_items: Any) -> list[dict]:
-    """발주서 품목 정리 — Commodity(모델명)·Description(설명)·MOQ·수량·단가(사용자 2026-11-11: 두 칸으로 나눔)."""
+def clean_items(raw_items: Any, *, cents: bool = False) -> list[dict]:
+    """발주서 품목 정리 — Commodity(모델명)·Description(설명)·MOQ·수량·단가(사용자 2026-11-11: 두 칸으로 나눔).
+    cents — 화면에서 쓴 해외(달러) 발주서: 단가를 센트(소수 둘째 자리)까지(사용자 2026-12-10). 올린 파일은 파일 값 그대로."""
     items = []
     for it in (raw_items or [])[: px.MAX_ITEMS + 1]:
         if not isinstance(it, dict):
@@ -514,8 +515,11 @@ def clean_items(raw_items: Any) -> list[dict]:
         desc = "\n".join(x.rstrip() for x in str(it.get("description") or "").strip().splitlines())[:600]
         if not com and not desc and _num(it.get("qty")) is None and _num(it.get("price")) is None:
             continue                                   # 완전히 빈 줄은 버린다
+        price = _num(it.get("price"))
+        if price is not None and cents:                # 발주서에 US$0.00 으로 찍히는 값과 같게
+            price = round(price, 2)
         items.append({"commodity": com, "description": desc, "moq": _num(it.get("moq")), "qty": _num(it.get("qty")),
-                      "price": _num(it.get("price")), "remark": str(it.get("remark") or "").strip()[:200]})
+                      "price": price, "remark": str(it.get("remark") or "").strip()[:200]})
     return items
 
 

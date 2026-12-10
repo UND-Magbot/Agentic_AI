@@ -14,6 +14,7 @@ import { askConfirm } from "@/components/shared/ui/confirm-host";
 import { Icon } from "@/components/shared/ui/icon";
 import { useDragMove } from "@/components/shared/ui/use-drag-move";
 import { supplyOf, withVat as vatWithCut } from "@/lib/shared/money";
+import { NumInput } from "@/components/domains/sales/num-input";
 import { useSalesReadOnly } from "@/components/domains/sales/sales-readonly";
 import { cn, keepInPlace, scrollChatToEnd } from "@/lib/shared/utils";
 import { AutoTextarea, LineArea, MAIN_BLOCK, MAIN_DEFAULT, QuoteBlocks, blockOf, monthFactor, negoCut, usd, usdOf } from "./quote-blocks";
@@ -519,8 +520,8 @@ function LineDialog({ line, en, fx, busy, months, free = false, onChange, onClos
               </label>
               {!en && !free && (
                 <label className="flex flex-col gap-1 text-foreground-muted">{months ? "단가 (월 납입금 또는 1회 지불, 원)" : "단가(원)"}
-                  <input inputMode="numeric" className={cn(inputCls, "text-[13px]")} value={line.unit_price ?? ""} disabled={busy}
-                         onChange={(e) => onChange({ unit_price: Number(e.target.value.replace(/,/g, "")) || null })} />
+                  <NumInput decimals={0} className={cn(inputCls, "text-[13px]")} value={line.unit_price ?? null} disabled={busy}
+                            onValue={(v) => onChange({ unit_price: v || null })} />
                 </label>
               )}
             </div>
@@ -1177,9 +1178,9 @@ export function QuoteWorkspace({ id, onBack }: { id: number; onBack: () => void 
                         {l.unit_price ? <span className="text-[10.5px] font-normal text-foreground-subtle">단가표 {won(l.unit_price)}</span> : null}
                       </span>
                     ) : (
-                      <input className={cn(ROW_FIELD, "w-[140px] text-right")} {...REQ} inputMode="numeric"
-                             value={l.unit_price ?? ""} aria-label="단가" placeholder={l.price_status === "unset" ? "가격 미정" : rentMonths ? "월 납입금 또는 1회 지불" : "단가"} disabled={!!busy}
-                             onChange={(e) => setLine(i, { unit_price: Number(e.target.value.replace(/,/g, "")) || null })} />
+                      <NumInput decimals={0} className={cn(ROW_FIELD, "w-[140px] text-right")} {...REQ}
+                                value={l.unit_price ?? null} aria-label="단가" placeholder={l.price_status === "unset" ? "가격 미정" : rentMonths ? "월 납입금 또는 1회 지불" : "단가"} disabled={!!busy}
+                                onValue={(v) => setLine(i, { unit_price: v || null })} />
                     )}
                   </div>}
                   {l.conditional && (l.confirmed

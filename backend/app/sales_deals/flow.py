@@ -81,6 +81,11 @@ def pay_tolerance(d: dict) -> float:
     return PAY_TOLERANCE if ((d.get("quote") or {}).get("currency") or "KRW") == "KRW" else 1
 
 
+def cents(v: float) -> float:
+    """달러 금액 — 센트(소수 둘째 자리) 반올림."""
+    return round(float(v), 2)
+
+
 def terms(d: dict) -> list[dict[str, Any]]:
     """결제 조건 회차 + 금액(공급가액 × %, 마지막 회차가 끝전) + 확인 여부. 조건을 안 정했으면 []."""
     if not d.get("pay_case"):
@@ -90,8 +95,8 @@ def terms(d: dict) -> list[dict[str, Any]]:
     out, used = [], 0
     pays = d.get("payments") or []
     for i, t in enumerate(raw):
-        # 원화는 원 미만 절삭(사용자 2026-11-20), 마지막 회차가 끝전
-        cut = money.won if ((d.get("quote") or {}).get("currency") or "KRW") == "KRW" else round
+        # 원화는 원 미만 절삭(사용자 2026-11-20), 달러는 센트 단위(사용자 2026-12-10 — 예전엔 달러 정수), 마지막 회차가 끝전
+        cut = money.won if ((d.get("quote") or {}).get("currency") or "KRW") == "KRW" else cents
         amt = cut(total * (t.get("pct") or 0) / 100) if i < len(raw) - 1 else cut(total - used)
         used += amt
         got = [p for p in pays if p.get("term") == i]
@@ -137,7 +142,7 @@ def tax_invoices(d: dict) -> dict[str, Any]:
     rows = saved or [{"label": t.get("label"), "pct": t.get("pct")} for t in d.get("pay_terms") or [] if t.get("pct")]
     total = supply_total(d) or 0
     krw = ((d.get("quote") or {}).get("currency") or "KRW") == "KRW"
-    cut = money.won if krw else round
+    cut = money.won if krw else cents                   # 달러는 센트 단위(사용자 2026-12-10)
     out, used = [], 0
     for i, t in enumerate(rows):
         last = i == len(rows) - 1

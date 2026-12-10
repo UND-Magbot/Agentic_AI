@@ -88,8 +88,8 @@ def terms(d: dict) -> list[dict[str, Any]]:
     out, used, used_vat = [], 0, 0
     for i, t in enumerate(raw):
         last = i == len(raw) - 1
-        # 원화는 원 미만 절삭(사용자 2026-11-20), 마지막 회차가 끝전. 달러는 예전 그대로
-        cut = round if overseas(d) else money.won
+        # 원화는 원 미만 절삭(사용자 2026-11-20), 마지막 회차가 끝전. 달러는 센트 단위(사용자 2026-12-10 — 예전엔 달러 정수로 반올림)
+        cut = (lambda v: round(v, 2)) if overseas(d) else money.won
         amt = cut(total * (t.get("pct") or 0) / 100) if not last else cut(total - used)
         used += amt
         amt_vat = with_vat(amt)

@@ -11,6 +11,7 @@ import { wonCut } from "@/lib/shared/money";
 import { cn } from "@/lib/shared/utils";
 import { ITEM_BTN, inputCls, primaryBtn } from "./proposal-actions";
 import { AMOUNT_BOX, HEAD_AREA, ROW_CARD, ROW_CARD_AUTO, ROW_FIELD, ROW_ICON_BTN, ROW_LABEL } from "./quote-styles";
+import { NumInput } from "@/components/domains/sales/num-input";
 import { req, REQ, ReqMark } from "@/components/domains/sales/required";
 
 /** 칸 높이를 내용만큼 */
@@ -254,9 +255,9 @@ export function QuoteBlocks({ blocks, lines, nego, en, fx, busy, draftVer, total
                                      placeholder={unit != null ? `${usd(unit)} (환율)` : "$ 단가"}
                                      onChange={(e) => { const v = Number(e.target.value.replace(/[,$\s]/g, "")); setLine(idx, { usd: v > 0 ? v : null }); }} />
                             ) : (
-                              <input className={cn(ROW_FIELD, "w-[140px] text-right")} {...REQ} inputMode="numeric"
-                                     value={l.unit_price ?? ""} aria-label="단가" placeholder={months ? "월 납입금 또는 1회 지불" : "단가"} disabled={busy}
-                                     onChange={(e) => setLine(idx, { unit_price: Number(e.target.value.replace(/,/g, "")) || null })} />
+                              <NumInput decimals={0} className={cn(ROW_FIELD, "w-[140px] text-right")} {...REQ}
+                                        value={l.unit_price ?? null} aria-label="단가" placeholder={months ? "월 납입금 또는 1회 지불" : "단가"} disabled={busy}
+                                        onValue={(v) => setLine(idx, { unit_price: v || null })} />
                             )}
                           </div>}
                           {b.type === "option" && !free && (

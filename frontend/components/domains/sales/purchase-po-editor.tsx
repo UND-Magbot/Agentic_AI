@@ -9,6 +9,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { RichText } from "@/components/domains/sales/agent-chat";
+import { NumInput } from "@/components/domains/sales/num-input";
 import { won } from "@/components/domains/sales/deal-format";
 import { ConfirmDialog, POPUP_BTN_HOVER } from "@/components/shared/ui/confirm-dialog";
 import { Icon } from "@/components/shared/ui/icon";
@@ -357,8 +358,9 @@ export function PurchasePoEditor({ id, reissue = false, currentNo = null, curren
                     )}
                     <div className={ROW_LABEL}>
                       <span><ReqMark>{en ? "Price (US$)" : "Price"}</ReqMark></span>
-                      <input className={cn(ROW_FIELD, "w-[140px] text-right")} {...req(!!itemName(it))} inputMode="decimal"
-                             value={it.price ?? ""} aria-label="단가" placeholder="단가" disabled={!!busy} onChange={(e) => setItem(i, { price: num(e.target.value) })} />
+                      <NumInput className={cn(ROW_FIELD, "w-[140px] text-right")} {...req(!!itemName(it))} decimals={en ? 2 : 0}
+                                value={it.price ?? null} aria-label="단가" placeholder={en ? "예: 12.50" : "단가"} disabled={!!busy}
+                                onValue={(v) => setItem(i, { price: v })} />
                     </div>
                     <div className={cn(ROW_LABEL, "ml-auto flex-1 items-end")}>
                       <span>Amount</span>
@@ -703,8 +705,8 @@ function PoUploadDialog({ id, currentNo, currentExpected, currency, initials: my
                                                        placeholder="예: 200N 15Nm, CAN Protocol" onChange={(e) => setItem(i, { description: e.target.value })} /></td>
                       <td className="px-1 py-1"><input className={inputCls} {...REQ} inputMode="decimal" value={x.qty ?? ""}
                                                        aria-label={`${i + 1}번 수량`} onChange={(e) => setItem(i, { qty: num(e.target.value) })} /></td>
-                      <td className="px-1 py-1"><input className={inputCls} {...REQ} inputMode="decimal" value={x.price ?? ""}
-                                                       aria-label={`${i + 1}번 단가`} onChange={(e) => setItem(i, { price: num(e.target.value) })} /></td>
+                      <td className="px-1 py-1"><NumInput className={inputCls} {...REQ} decimals={usd ? 2 : 0} value={x.price ?? null}
+                                                          aria-label={`${i + 1}번 단가`} onValue={(v) => setItem(i, { price: v })} /></td>
                       <td className="whitespace-nowrap px-1 py-1 text-right tabular-nums">{won(lineAmount(x, usd), currency)}</td>
                       <td className="px-1 py-1">
                         <button type="button" aria-label={`${i + 1}번 품목 빼기`} className="text-foreground-subtle hover:text-red-600"
